@@ -4,6 +4,10 @@
     <loc>https://seosan-info.github.io/wando/</loc>
   </url>
   <url>
+    <loc>https://seosan-info.github.io/wando/special.html</loc>
+    <lastmod>2026-12-14</lastmod>
+  </url>
+  <url>
     <loc>https://seosan-info.github.io/wando/guide/</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
@@ -90,9 +94,5 @@
   <url>
     <loc>https://seosan-info.github.io/wando/guide/dong/saengil-myeon/</loc>
     <lastmod>2026-12-13</lastmod>
-  </url>
-  <url>
-    <loc>https://seosan-info.github.io/wando/special.html</loc>
-    <lastmod>2026-12-14</lastmod>
   </url>
 </urlset>
