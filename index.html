@@ -977,6 +977,10 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
 .nstop-note{margin:0 1px 8px;padding:6px 9px;border-radius:9px;background:#fff8ea;border:1px solid #f0e2c4;
   color:#7a5a12;font-size:11px;line-height:1.5;word-break:keep-all}
 .nstop-note button{padding:0;border:0;background:none;color:#7a5a12;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.nstop-guide{margin:0 0 12px;padding:10px 12px;border:1px solid #f0e2c4;border-radius:12px;background:#fff8ea;color:#7a5a12;font-size:12.5px;line-height:1.65;word-break:keep-all}
+.nstop-guide b{display:block;margin:0 0 2px;font-size:13px;font-weight:800;color:#6b4c0c}
+.nstop-guide p{margin:0}
+.nstop-guide a{color:#7a5a12;font-weight:800;text-decoration:underline}
 /* ── 정류장 이름 검색 · 주요 거점 칩 (위치 권한 없이도 TOP 3) ───── */
 .nstop-find{position:relative;margin:0 0 9px}
 .nstop-search{position:relative;display:block}
@@ -2771,8 +2775,9 @@ function trainCard(){
 
 function renderCity(){
   el.count.innerHTML = '';
-  el.list.innerHTML = cityCard() + trainCard();
-  nstopBind();
+  /* TAGO 실시간 자료가 없는 지역은 NS_LIVE=false 로 두면 실시간 위젯 대신 안내문(nsNotice)만 띄운다 */
+  el.list.innerHTML = (NS_LIVE ? nsShell() : nsNotice()) + cityCard() + trainCard();
+  if (NS_LIVE) nstopBind();
 }
 
 /* ── 완도터미널 출발 노선: 검색 · 시간대/종류 필터 · 카드 ───────────── */
@@ -3655,12 +3660,20 @@ const NSTOP = {
   mode: 'idle',                     /* idle | near(내 위치) | stop(고른 정류장) */
   sel: null, denied: false, all: null
 };
-const NS_DEF = { lat: 36.0190, lng: 129.3435 };   /* 완도읍 중심 — 위치를 못 받을 때 */
-const NS_CITY = '';                          /* 완도시 TAGO cityCode — 도착정보·정류장 호출에 항상 붙인다 */
+const NS_DEF = { lat: 34.31098, lng: 126.75500 };   /* 완도읍 중심(완도군청 — 카카오맵 34.31098, 126.75500; 완도공영버스터미널 34.31842, 126.74486) — 위치를 못 받을 때 */
+/* 완도군 TAGO cityCode — 정류장 499곳(TSB343…·TSB335…), 완도공영터미널 경유 21개 노선.
+   TAGO 실시간 자료 확인(2026-12-21): 도착예정(ArvlInfo)은 완도공영터미널·완도군청·중앙시장 등 7곳 모두 0건이지만,
+   버스위치(BusLcInfo)는 실제로 온다 — 120번(TSB343000028) 1대 · 130번(TSB343000037) 3대 · 1-1번(TSB343000002) 1대,
+   action=fastest(완도공영터미널)도 GPS buses(120번 2분 후)를 반환. 그래서 위젯을 켜고 GPS 기준 도착 순서를 보여 준다. */
+const NS_CITY = '36460';
 const NS_DEF_LABEL = '완도읍 중심';
-/* 주요 거점 칩 — 화면에는 알기 쉬운 이름을, 조회에는 TAGO 정류장 이름을 쓴다 */
+/* true — GPS 위치 자료가 있어 '도착정보 없음' 문구를 기본 문구 그대로 쓴다(도착예정 BIS만 0건) */
+const NS_LIVE = true;
+const NS_ARRIVAL_LIVE = true;
+/* 주요 거점 칩 — 화면에는 알기 쉬운 이름을, 조회에는 TAGO 정류장 이름을 쓴다
+   · TAGO 정류장 이름은 '완도공영터미널'(공영)이라 '완도공영터미널'을 별칭으로 먼저 둔다 */
 const NS_HUBS = [
-  { t:'완도공용버스터미널', ns:['완도공용버스터미널','완도터미널'] },
+  { t:'완도공용버스터미널', ns:['완도공영터미널','완도공용버스터미널','완도터미널'] },
   { t:'완도항 여객선터미널', ns:['완도항여객선터미널','완도여객선터미널'] },
   { t:'완도군청', ns:['완도군청'] },
   { t:'완도읍 5일시장', ns:['완도읍5일시장','오일시장'] },
@@ -4129,6 +4142,11 @@ function nsShell(){
     + '<p class="nstop-upd">최종 업데이트 <b id="nstopAt">—</b></p>'
     + '</section>';
 }
+/* NS_LIVE=false 일 때 실시간 위젯 대신 띄우는 안내문(buan 방식) — 지금은 위젯 안의 'TAGO 미제공' 안내를 쓴다 */
+function nsNotice(){
+  return '<div class="nstop-guide"><b>실시간 정류장 도착 — TAGO 미제공</b>'
+    + '<p>국토교통부 TAGO에 완도군 실시간 도착·버스위치 자료가 아직 없어 이 화면에서는 실시간 정류장 도착을 보여드리지 못합니다. 정류장별 도착 시각은 <a href="https://www.wando.go.kr/wando/sub.cs?m=1199" target="_blank" rel="noopener">완도군 홈페이지 농어촌버스 운행시간표</a>에서 확인하세요(운행사 (유)완도교통 061-554-4978). 아래는 완도군청 시간표 기준 노선표입니다.</p></div>';
+}
 function nsBar(txt, wait){
   const t = document.getElementById('nstopLiveTxt');
   const b = document.getElementById('nstopLive');
@@ -4170,7 +4188,7 @@ function nsCard(d, g){
   const badge = items.length
     ? (hasBis ? '<span class="nbadge live"><i class="live-dot" aria-hidden="true"></i>실시간</span>' : '<span class="nbadge gps">실시간 GPS</span>')
     : (res && res.loading ? '<span class="nbadge wait"><i class="live-dot" aria-hidden="true"></i>확인 중</span>'
-      : '<span class="nbadge none">도착정보 없음</span>');
+      : (NS_ARRIVAL_LIVE ? '<span class="nbadge none">도착정보 없음</span>' : '<span class="nbadge none">TAGO 미제공</span>'));
   const dir = (res && res.dirLabel) || nsDirOf(d.node) || '';
   const names = [];
   routes.forEach(r => { if (r.no && names.indexOf(r.no) < 0) names.push(r.no); });
@@ -4180,8 +4198,9 @@ function nsCard(d, g){
   const body = items.length
     ? '<ol class="nlist">' + items.map(nsRow).join('') + '</ol>'
     : (res && res.loading ? '<p class="nempty">실시간 도착정보 확인 중…</p>'
-      : '<p class="nempty">' + (nsNight() ? '현재 도착 예정 버스 없음 · 운행 종료 시간대일 수 있습니다'
-      : '지금 이 방면으로 다가오는 버스가 없습니다') + '</p>');
+      : '<p class="nempty">' + (NS_ARRIVAL_LIVE
+        ? (nsNight() ? '현재 도착 예정 버스 없음 · 운행 종료 시간대일 수 있습니다' : '지금 이 방면으로 다가오는 버스가 없습니다')
+        : '지금 이 방면으로 GPS로 확인되는 버스가 없습니다 · 정류장별 도착 시각은 <a href="https://www.wando.go.kr/wando/sub.cs?m=1199" target="_blank" rel="noopener">완도군 농어촌버스 운행시간표</a>에서 확인하세요') + '</p>');
   return '<article class="ndir' + (items.length ? ' is-live' : '') + '">'
     + '<header><button type="button" class="ndir-nm" data-stop-map data-nm="' + nsEsc((d.node && d.node.nm) || g.name)
     + '" data-no="' + nsEsc((d.node && d.node.no) || '') + '" data-lat="' + (d.node && d.node.lat != null ? d.node.lat : '')
@@ -4227,7 +4246,7 @@ function nstopPaint(){
   if (!NSTOP.dirs.length) nsBar('도착정보 확인 중…', true);
   else if (any) nsBar(gpsOnly ? 'GPS 위치로 계산한 도착 순서' : '도착정보 연동 중', false);
   else if (loading) nsBar('도착정보 확인 중…', true);
-  else nsBar('도착정보 없음 · 노선만 표시', true);
+  else nsBar(NS_ARRIVAL_LIVE ? '도착정보 없음 · 노선만 표시' : 'TAGO 도착정보 미제공 · 노선만 표시', true);
 }
 /* 내 위치 → 가까운 정류장 묶음(같은 이름 = 상행·하행) */
 function nstopNearby(lat, lng, silent, note){
@@ -4347,7 +4366,7 @@ function nsPrefetchMeta(g){
    · Worker 500(스크립트 오류)은 0.4초 뒤 1회 다시 시도하고, 그래도 실패하면 그 정류장만 5분 건너뛴다. */
 const NSF = {
   api: 'https://seosan-bus.aitalk-private.workers.dev/',
-  city: (typeof NS_CITY !== 'undefined' && NS_CITY) ? NS_CITY : '34050',
+  city: (typeof NS_CITY !== 'undefined' && NS_CITY) ? NS_CITY : '',   /* 서산(34050) 폴백 제거 — NS_CITY가 비면 다른 지역 버스를 불러온다 */
   wait: {}, more: {}, next: {}, hubPre: 0
 };
 const NSF_BAD_TTL = 5 * 60e3;      /* 500 정류장 건너뛰기 — v3.2 에서 대부분 200 이라 30분 → 5분 */
@@ -4843,8 +4862,9 @@ function nstopBind(){
 
 renderAll();
 
-/* 메인 화면 렌더링을 마친 뒤 버스 탭 자료를 백그라운드로 미리 받아 둔다 — 탭 클릭 즉시 표시 */
-setTimeout(function(){ try{ nstopPrefetch(); }catch(e){} }, 1000);
+/* 메인 화면 렌더링을 마친 뒤 버스 탭 자료를 백그라운드로 미리 받아 둔다 — 탭 클릭 즉시 표시
+   (실시간 위젯을 쓰지 않는 설정(NS_LIVE=false)이면 정류장 전체 목록을 미리 받지 않는다) */
+if (NS_LIVE) setTimeout(function(){ try{ nstopPrefetch(); }catch(e){} }, 1000);
 try{ statMeSetup(); }catch(e){}
 try{ statView(); }catch(e){}
 
@@ -5093,7 +5113,7 @@ function ensureMap(){
   return _map;
 }
 /* ── 노선도 모달: TAGO 실시간 버스 위치 (15초 자동 갱신) ───────────── */
-const RLOC = { api: 'https://seosan-bus.aitalk-private.workers.dev/?action=loc&routeNo=',
+const RLOC = { api: 'https://seosan-bus.aitalk-private.workers.dev/?action=loc&cityCode=' + NS_CITY + '&routeNo=',   /* cityCode 없으면 워커가 서산시(34050)로 폴백한다 */
   path: 'https://seosan-bus.aitalk-private.workers.dev/?path=',
   timer: null, seq: 0, no: null, layer: null, droute: null, dynKey: null, viewKey: null, stops: {} };
 const rlEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -5226,7 +5246,8 @@ function rlRender(items, byId){
     rlDraw(items, byId);
   } else {
     if (RLOC.layer) RLOC.layer.clearLayers();
-    rlStatus('none', '현재 운행 중인 버스가 없습니다 (배차 대기 중) <span style="color:#8a948d">· TAGO 실시간 위치</span>', '');
+    rlStatus('none', (NS_ARRIVAL_LIVE ? '현재 운행 중인 버스가 없습니다 (배차 대기 중)' : 'TAGO에 완도군 실시간 버스 위치 자료가 없습니다')
+      + ' <span style="color:#8a948d">· TAGO 실시간 위치</span>', '');
   }
 }
 function rlLoad(no){
