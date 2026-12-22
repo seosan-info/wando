@@ -2141,6 +2141,44 @@ function statTab(tab){
   }catch(e){}
 }
 
+/* ── 체류시간(dwell) 통계 — dwell-v1 (2026-12-22) ─────────────────────
+   visibilitychange(hidden) · pagehide 시점에 1회만 전송한다.
+   · 1~1800초 클램프(1초 미만 미전송, 1800초 초과는 1800초로)
+   · statOff()(?notrack=1·webdriver·file: 등) + 봇 UA 제외
+   · total/dwell_sec(초 합계)·total/dwell_cnt(횟수) / daily/{YYYY-MM-DD} 동일 누적
+   · PATCH .sv.increment 원자 증가 — 기존 statSend/statDay 재사용 */
+(function(){
+  var t0 = Date.now(), day0 = statDay(), sent = false;
+  function dwBot(){
+    try{
+      var u = navigator.userAgent || '';
+      return /googlebot|bingbot|msnbot|yandex|baiduspider|duckduckbot|applebot|petalbot|gptbot|claudebot|ccbot|amazonbot|twitterbot|slackbot|discordbot|telegrambot|facebookexternalhit|embedly|kakaotalk-scrap|whatsapp|daumoa|yeti|adsbot|mediapartners|google-inspectiontool|apis-google|storebot|bot\b|crawler|spider|slurp|archiver|wget|curl|headless|phantomjs|puppeteer|playwright|lighthouse|pagespeed|gtmetrix|bingpreview|python-requests|python-urllib|urllib|go-http-client|okhttp|node-fetch|axios|java\//i.test(u);
+    }catch(e){ return false; }
+  }
+  function dwSend(){
+    try{
+      if (sent) return;
+      if (statOff()) return;
+      if (dwBot()) return;
+      var sec = Math.floor((Date.now() - t0) / 1000);
+      if (sec < 1) return;
+      if (sec > 1800) sec = 1800;
+      sent = true;
+      var o = {};
+      o['total/dwell_sec'] = {'.sv':{increment:sec}};
+      o['total/dwell_cnt'] = {'.sv':{increment:1}};
+      o['daily/' + day0 + '/dwell_sec'] = {'.sv':{increment:sec}};
+      o['daily/' + day0 + '/dwell_cnt'] = {'.sv':{increment:1}};
+      statSend(o);
+    }catch(e){}
+  }
+  try{
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') dwSend(); });
+    window.addEventListener('pagehide', dwSend);
+  }catch(e){}
+})();
+
+
 const el = {
   q: document.getElementById('q'),
   clear: document.getElementById('clear'),
